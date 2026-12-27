@@ -1,0 +1,24 @@
+{
+  "name": "cat-suong",
+  "private": true,
+  "version": "1.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --open",
+    "build": "vite build",
+    "preview": "vite preview --open",
+    "test": "node tools/rules.mjs .shots",
+    "test:swing": "node tools/feel.mjs",
+    "test:comfort": "node tools/comfort.mjs",
+    "test:fps": "node tools/fps.mjs high,med"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1",
+    "vite": "^8.4.6"
+  },
+  "dependencies": {
+    "@fontsource-variable/big-shoulders": "^6.0.0",
+    "@fontsource/be-vietnam-pro": "^6.0.0",
+    "three": "^0.188.0"
+  }
+}

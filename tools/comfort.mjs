@@ -1,0 +1,17 @@
+// Đo những thứ gây chóng mặt: độ nghiêng chân trời, thay đổi góc nhìn, máy quay tự xoay, giật, và luồng hình lướt qua mắt.
+// node tools/comfort.mjs   (URL=... để đo bản khác)
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }); const p = await b.newPage({ viewport: { width: 1280, height: 720 } }); p.on('pageerror', (e) => console.log('ERR', e.message));
+await p.goto((process.env.URL || 'http://localhost:5188/') + '?bot&hold'); await p.waitForFunction(() => window.READY, null, { timeout: 60000 });
+console.log(JSON.stringify(await p.evaluate(() => {
+  G.begin('free'); G.tut = 99; const P = G.player, C = G.camera, K = G.input.keys, V = P.pos.constructor, D = 57.2958, N = 60 * 45; const R = [], F = [], Y = [], A = [], X = [], S = [], FL = [], PI = []; let man = 0, want = 0, pp = C.position.clone(), pv = new V(), py = G.cam.yaw, pfov = C.fov, sw = 0, swN = 0, was = '';
+  for (let i = 0; i < N; i++) {
+    K.add('KeyW'); K.add('Space'); if (P.state === 'ground' && P.pos.y < 80) G.input.pressed.add('Space'); if (P.state === 'swing' && !P.turn && P.swingAng > .62 && P.vel.y > 5) K.delete('Space'); if (i % 300 > 240) K.add('ShiftLeft'); else K.delete('ShiftLeft');
+    const q = Math.max(Math.abs(P.pos.x), Math.abs(P.pos.z)); if (i % 420 === 419) want += 1.5708; if (q > 300) want = Math.round(Math.atan2(-P.pos.x, -P.pos.z) / 1.5708) * 1.5708; const d = Math.atan2(Math.sin(want - G.cam.yaw), Math.cos(want - G.cam.yaw)); man += (Math.max(-.03, Math.min(.03, d * .08)) - man) * .12; G.cam.yaw += man; const y0 = G.cam.yaw, p0 = G.cam.pitch;
+    G.update(1 / 60); C.updateMatrixWorld(); if (P.state === 'swing') { sw++; if (was !== 'swing') swN++; } was = P.state; if (i < 120) { pp.copy(C.position); pfov = C.fov; continue; }
+    const e = C.matrixWorld.elements; R.push(Math.abs(Math.asin(Math.max(-1, Math.min(1, e[1])))) * D); F.push(C.fov); Y.push(Math.abs(G.cam.yaw - y0) * 60 * D); PI.push(Math.abs(G.cam.pitch - p0) * 60 * D); const v = C.position.clone().sub(pp).multiplyScalar(60); if (i > 122) A.push(v.distanceTo(pv)); pv.copy(v); pp.copy(C.position); S.push(P.speed);
+    const s = P.center().clone().project(C); X.push([s.x, s.y]); const near = G.city.col.ray(C.position.x, C.position.y, C.position.z, e[0], 0, e[2], 80, {}), n2 = G.city.col.ray(C.position.x, C.position.y, C.position.z, -e[0], 0, -e[2], 80, {}); FL.push(P.speed / Math.min(near ? near.t : 80, n2 ? n2.t : 80) * D);
+  }
+  const av = (a) => +(a.reduce((x, y) => x + y, 0) / a.length).toFixed(2), pc = (a, k) => +[...a].sort((x, y) => x - y)[Math.floor((a.length - 1) * k)].toFixed(2), sd = (a) => { const m = a.reduce((x, y) => x + y, 0) / a.length; return +Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / a.length).toFixed(3); };
+  return { 'nghiêng chân trời (độ) tb/max': [av(R), pc(R, 1)], 'góc nhìn dọc (độ) min/max': [pc(F, 0), pc(F, 1)], 'tự xoay ngang (độ/s) tb/p95/max': [av(Y), pc(Y, .95), pc(Y, 1)], 'tự ngẩng cúi (độ/s) tb/p95': [av(PI), pc(PI, .95)], 'giật máy quay (m/s mỗi khung) tb/p95/max': [av(A), pc(A, .95), pc(A, 1)], 'nhân vật trôi trên màn hình (sd x,y)': [sd(X.map((x) => x[0])), sd(X.map((x) => x[1]))], 'tốc độ (m/s) tb/p95': [av(S), pc(S, .95)], 'hình lướt qua mắt (độ/s) trung vị/p75': [pc(FL, .5), pc(FL, .75)], 'cú đu: số, giây mỗi cú': [swN, +(sw / 60 / swN).toFixed(2)], 'đúng nhịp': G.stat.perfect };
+}), null, 1)); await b.close();
