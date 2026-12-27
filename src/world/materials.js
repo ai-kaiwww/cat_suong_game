@@ -132,6 +132,9 @@ export function roofMaterial(fade) {
   });
 }
 
+/** Tán lá sát máy quay, hoặc nằm giữa máy quay và nhân vật, tan hẳn đi: bay xuyên vòm cây mà không bị mảng lá lớn quét qua mắt. */
+const LEAF_FADE = '{ vec3 e=vCsW-cameraPosition,d=uPl-cameraPosition; float L=length(d),n=length(e); d/=L; float u=dot(e,d); float f=max(smoothstep(6.5,3.,n),u>0.&&u<L-.6&&L<16.?smoothstep(3.6,2.,length(e-d*u)):0.); if(f>fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))+.02) discard; }';
+
 /** Vật liệu đa năng cho phào chỉ, gỗ, sắt, cây lá, vải, đồng; loại chất liệu nằm ở thuộc tính aK. */
 export function kitMaterial(o = {}) {
   return std({ vertexColors: true, roughness: .8, side: o.double ? THREE.DoubleSide : THREE.FrontSide }, {
@@ -152,7 +155,7 @@ export function kitMaterial(o = {}) {
       if(k==0){ vec3 wn=abs(inverseTransformDirection(normalize(vNormal),viewMatrix)); vec2 wq=wn.y>.6?vCsW.xz:(wn.x>wn.z?vCsW.zy:vCsW.xy); b=texture2D(uNoise,wq*.21); csB=(texture2D(uNoiseN,wq*.45).xy*2.-1.)*.25; c*=(.70+.42*a.r)*(.84+.32*b.b); c=mix(c,c*vec3(.45,.46,.40),smoothstep(.52,.78,b.r)*.6); }
       else if(k==1){ float g=texture2D(uNoise,vKu*vec2(.08,1.3)).r; c*=.62+.75*g; float lv=fract(vKu.y/.085); float l=1.-smoothstep(.02,.07,fp); c*=mix(.85,.55+.65*lv,l*.65); csB.y+=.35*l; csR=.68; }
       else if(k==2){ c*=.75+.5*b.r; csMt=.75; csR=.42+.3*b.b; c=mix(c,vec3(.16,.075,.035),smoothstep(.55,.75,b.r)*.6); }
-      else if(k==3){ vec2 q=vKu-.5; float r=length(q)*2.; float an=atan(q.y,q.x); float lf=r-(.62+.38*abs(sin(an*2.5+vCsW.x*3.))); if(lf>0.) discard; c*=.75+.6*b.b; csR=.75; csB=q*.9; csE=c*(.10+max(dot(normalize(vCsW-cameraPosition),SUN),0.)*.60); }
+      else if(k==3){ vec2 q=vKu-.5; float r=length(q)*2.; float an=atan(q.y,q.x); float lf=r-(.62+.38*abs(sin(an*2.5+vCsW.x*3.))); if(lf>0.) discard; ${o.fade ? LEAF_FADE : ''} c*=.75+.6*b.b; csR=.75; csB=q*.9; csE=c*(.10+max(dot(normalize(vCsW-cameraPosition),SUN),0.)*.60); }
       else if(k==4){ csE=c*3.4; c*=.2; }
       else if(k==5){ float w=texture2D(uNoise,vKu*2.).b; c*=.8+.35*w; csR=.95; csE=c*pow(max(dot(normalize(vCsW-cameraPosition),SUN),0.),2.)*.5; }
       else if(k==6){ float s=texture2D(uNoise,vec2(vKu.x*.4,vKu.y*.05)).r; c=mix(vec3(.13,.33,.27),vec3(.30,.14,.055),smoothstep(.48,.72,s*.7+b.r*.4))*(.7+.6*b.b); csMt=.45; csR=.55; }
