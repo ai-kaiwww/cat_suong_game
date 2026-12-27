@@ -108,7 +108,7 @@ const LIGHT_EXTRA = /* glsl */`
 `;
 
 /** Vật chắn giữa máy quay và nhân vật thì tan dần theo lưới chấm. */
-const FADE = `{ vec3 a=vCsW-cameraPosition,d=uPl-cameraPosition; float L=length(d); d/=L; float u=dot(a,d); if(u<L-.9&&L<14.){ float l=length(a-d*u), k=max(smoothstep(1.9,.9,l)*step(0.,u),smoothstep(1.5,.5,length(a))); if(k>fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))+.02) discard; } }\n`;
+const FADE = (k) => `{ vec3 a=vCsW-cameraPosition,d=uPl-cameraPosition; float L=length(d); d/=L; float u=dot(a,d); if(u<L-.9&&L<14.){ float l=length(a-d*u), k=max(smoothstep(${(1.9 * k).toFixed(2)},${(.9 * k).toFixed(2)},l)*step(0.,u),smoothstep(${(1.5 * k).toFixed(2)},${(.5 * k).toFixed(2)},length(a))); if(k>fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))+.02) discard; } }\n`;
 
 /** Gắn các khối tô bóng chung + đoạn GLSL riêng của từng vật liệu. */
 export function patch(mat, o = {}) {
@@ -127,7 +127,7 @@ export function patch(mat, o = {}) {
     if (o.fRough) f = f.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + o.fRough);
     if (o.fNormal) f = f.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + o.fNormal);
     if (o.fEmis) f = f.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + o.fEmis);
-    if (o.fade) f = f.replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>\nuniform vec3 uPl;').replace('#include <map_fragment>', FADE + '#include <map_fragment>');
+    if (o.fade) f = f.replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>\nuniform vec3 uPl;').replace('#include <map_fragment>', FADE(+o.fade) + '#include <map_fragment>');
     if (o.lit !== false) f = f.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + LIGHT_EXTRA);
     if (o.fOut) f = f.replace('#include <opaque_fragment>', o.fOut + '\n#include <opaque_fragment>');
     s.vertexShader = v; s.fragmentShader = f;

@@ -110,6 +110,8 @@ export class Player {
     // --- tích phân ---
     if (ctl && (this.state === 'swing' || this.state === 'air')) { this.avoid(dt, w); this.cushion(dt, w); }
     const steps = clamp(Math.ceil((this.speed * dt) / .45), 1, 9), h = dt / steps; for (let i = 0; i < steps; i++) this.step(h, w, f, look);
+    // thân người đá là khối đặc: bay chạm vào thì trượt ra ngoài
+    if (this.state !== 'zip' && this.state !== 'lunge') for (const G of g.giants.list) { if (G.st === 'dying' || G.rise < .6) continue; const r = G.H * .15, y = (this.pos.y + H) / G.H, x = this.pos.x - G.pos.x, z = this.pos.z - G.pos.z, d = Math.hypot(x, z); if (y < .36 || y > .98 || d > r || d < .01) continue; const nx = x / d, nz = z / d, vn = this.vel.x * nx + this.vel.z * nz, k = Math.min(1, dt * 14); this.pos.x += nx * (r - d) * k; this.pos.z += nz * (r - d) * k; if (vn < 6) { this.vel.x += nx * (6 - vn) * k; this.vel.z += nz * (6 - vn) * k; } }
     // giới hạn vùng chơi: gió vịnh đẩy ngược về phố
     const rad = Math.max(Math.abs(this.pos.x), Math.abs(this.pos.z)); if (rad > 455) { const k = Math.min(1, (rad - 455) / 60) * 90 * dt, l = Math.hypot(this.pos.x, this.pos.z); this.vel.x -= (this.pos.x / l) * k; this.vel.z -= (this.pos.z / l) * k; } if (this.pos.y > 230) this.vel.y -= (this.pos.y - 230) * 2 * dt;
     // --- hướng nhìn của thân ---
@@ -158,7 +160,9 @@ export class Player {
   steer(dir, a) { const v = this.vel, hs = Math.hypot(v.x, v.z); if (hs < 1) return; const c = Math.atan2(v.x, v.z), d = angDiff(c, Math.atan2(dir.x, dir.z)); if (Math.abs(d) > 2.3) return; const n = c + clamp(d, -a, a); v.x = Math.sin(n) * hs; v.z = Math.cos(n) * hs; }
 
   strike(t) { // chém trúng lõi
-    const v = this.vel, sp = v.length(); this.cables[this.hand].release(); this.state = 'air'; this.target = null; if (this.atk <= 0) { this.slashN++; this.model.slash(this.slashN); this.g.trail.begin(this.slashN); this.g.audio.slash(sp); } this.atk = 0; this.cd = .10; this.g.onStrike(this, t, sp); this.sinceHit = 0; this.inv = Math.max(this.inv, .55); const k = this.tmp[2].set(v.x, 0, v.z), l = k.length() || 1; v.set((k.x / l) * Math.max(14, l * .42), 17, (k.z / l) * Math.max(14, l * .42)); this.gas = Math.min(100, this.gas + 30); this.noHook = .12; }
+    const v = this.vel, sp = v.length(); this.cables[this.hand].release(); this.state = 'air'; this.target = null; if (this.atk <= 0) { this.slashN++; this.model.slash(this.slashN); this.g.trail.begin(this.slashN); this.g.audio.slash(sp); } this.atk = 0; this.cd = .10; this.g.onStrike(this, t, sp); this.sinceHit = 0; this.inv = Math.max(this.inv, .55); const k = this.tmp[2].set(v.x, 0, v.z), l = k.length() || 1; v.set((k.x / l) * Math.max(14, l * .42), 17, (k.z / l) * Math.max(14, l * .42));
+    if (t.giant) { const G = t.giant, x = this.pos.x - G.pos.x, z = this.pos.z - G.pos.z, d = Math.hypot(x, z) || 1, nx = x / d, nz = z / d, vn = v.x * nx + v.z * nz; if (vn < 9) { v.x += nx * (9 - vn); v.z += nz * (9 - vn); } } // đạp vào thân đá bật ngược ra, không xuyên qua người nó
+    this.gas = Math.min(100, this.gas + 30); this.noHook = .12; }
 
   collide(h, w, f, soft = false) {
     const p = this.pos, v = this.vel, c = this.tmp[3]; let ground = false; const fast = Math.hypot(v.x, v.z);
